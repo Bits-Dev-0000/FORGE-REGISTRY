@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Better Auth core models
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  username      String   @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  apiTokens         ApiToken[]
+  ownedPackages     PackageOwner[]
+  publishedVersions PackageVersion[] @relation("PublishedBy")
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verifications")
+}
+
+// Registry models
+
+model ApiToken {
+  id         String    @id @default(cuid())
+  name       String
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@map("api_tokens")
+}
+
+model Package {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String           @default("")
+  repository  String?
+  license     String?
+  homepage    String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  versions    PackageVersion[]
+  owners      PackageOwner[]
+
+  @@map("packages")
+}
+
+model PackageVersion {
+  id            String         @id @default(cuid())
+  packageId     String
+  package       Package        @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  version       String
+  checksum      String
+  size          Int
+  archive       Bytes
+  edition       String
+  description   String         @default("")
+  repository    String?
+  license       String?
+  homepage      String?
+  readme        String?
+  yanked        Boolean        @default(false)
+  downloads     Int            @default(0)
+  publishedAt   DateTime       @default(now())
+  publishedById String?
+  publishedBy   User?          @relation("PublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  dependencies  Dependency[]
+  downloadEvents Download[]
+
+  @@unique([packageId, version])
+  @@index([packageId])
+  @@map("package_versions")
+}
+
+model Dependency {
+  id          String         @id @default(cuid())
+  versionId   String
+  version     PackageVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  name        String
+  requirement String
+
+  @@unique([versionId, name])
+  @@map("dependencies")
+}
+
+model PackageOwner {
+  packageId String
+  userId    String
+  role      String   @default("owner")
+  createdAt DateTime @default(now())
+  package   Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([packageId, userId])
+  @@map("package_owners")
+}
+
+model Download {
+  id        String         @id @default(cuid())
+  versionId String
+  version   PackageVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@index([versionId])
+  @@map("downloads")
+}

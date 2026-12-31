@@ -1,7 +1,0 @@
-node_modules
-storage
-.env
-.env.*
-!.env.example
-test
-npm-debug.log*
