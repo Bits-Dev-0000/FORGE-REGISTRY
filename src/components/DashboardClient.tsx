@@ -274,7 +274,7 @@ export default function DashboardClient({
             <li>
               <span className="font-medium text-zinc-200">2. Pack your package</span>
               <p className="mt-0.5">
-                The archive must contain <code className="text-zinc-300">forge.toml</code> at its root (or inside a
+                The archive must contain <code className="text-zinc-300">Forge.toml</code> at its root (or inside a
                 single top-level folder). Include a <code className="text-zinc-300">README.md</code> to document it.
               </p>
             </li>

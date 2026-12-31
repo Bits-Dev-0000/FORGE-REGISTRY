@@ -2,7 +2,7 @@
 
 The package registry for the **Ember** language and **Forge** toolchain. It provides a public package catalog and web UI, a developer dashboard for API tokens, and an authenticated HTTP API for publishing and downloading `.tar.gz` package archives.
 
-- **Stack:** Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Prisma, Neon Postgres.
+- **Stack:** Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Prisma 7 (`@prisma/adapter-pg`), Neon Postgres.
 - **Auth:** Better Auth with Google sign-in (session cookies). API tokens (`frg_...`) guard publish/yank from scripts and CI.
 - **Storage:** package archives and metadata are stored in Neon Postgres, so the app runs on Vercel, Neon, or any Node.js host. No Docker, no local disk storage.
 - **API base path:** `/api/v1`
@@ -23,6 +23,8 @@ Create the tables with:
 npm install
 npm run prisma:push
 ```
+
+Prisma 7 reads the schema path and `DATABASE_URL` from `prisma.config.ts`. The client is generated into `src/generated/prisma` by `npm install` (`postinstall`). Run `npm run prisma:generate` after you edit `prisma/schema.prisma`.
 
 ### 2. Google sign-in (Better Auth)
 
