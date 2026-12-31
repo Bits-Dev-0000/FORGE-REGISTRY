@@ -1,0 +1,31 @@
+{
+  "name": "forge-registry-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forge Registry API - official package registry for the Ember language and Forge toolchain.",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@iarna/toml": "^2.2.5",
+    "@node-rs/argon2": "^2.0.2",
+    "@prisma/client": "6.19.3",
+    "cors": "^2.8.6",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.0.2",
+    "prisma": "6.19.3",
+    "tar": "^7.5.2",
+    "zod": "^4.1.12"
+  }
+}
