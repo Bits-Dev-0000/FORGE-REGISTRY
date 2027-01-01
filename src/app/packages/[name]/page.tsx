@@ -4,6 +4,7 @@ import { getPackageDetail } from '@/lib/packages';
 import { getCurrentUser } from '@/lib/session';
 import { HttpError } from '@/lib/errors';
 import InstallCommand from '@/components/InstallCommand';
+import ReadmeMarkdown from '@/components/ReadmeMarkdown';
 import YankButton from '@/components/YankButton';
 import { formatBytes, formatDate, formatNumber, shortChecksum } from '@/lib/format';
 
@@ -71,6 +72,15 @@ export default async function PackagePage({ params }: { params: Promise<{ name: 
             <div className="mt-6 max-w-lg">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Install with Forge</p>
               <InstallCommand command={`forge add ${pkg.name}`} />
+              <p className="mt-2 text-xs text-zinc-500">
+                <code className="text-zinc-400">forge install</code> unpacks packages into{' '}
+                <code className="text-zinc-400">.forge/deps/</code>. Then import modules by package name:
+              </p>
+              <div className="mt-2">
+                <InstallCommand
+                  command={`import ${pkg.name}::lib as ${pkg.name.replace(/[^a-zA-Z0-9_]/g, '_')}`}
+                />
+              </div>
             </div>
 
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-400">
@@ -186,9 +196,7 @@ export default async function PackagePage({ params }: { params: Promise<{ name: 
             <h2 className="text-lg font-bold tracking-tight text-white">Documentation</h2>
             <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-6">
               {pkg.readme ? (
-                <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-zinc-300">
-                  {pkg.readme}
-                </pre>
+                <ReadmeMarkdown source={pkg.readme} />
               ) : (
                 <p className="text-sm text-zinc-500">
                   This package does not include a README.md in its latest release.

@@ -49,7 +49,8 @@ export default function DashboardClient({
   const [packagesError, setPackagesError] = useState('');
   const [packagesReloadKey, setPackagesReloadKey] = useState(0);
 
-  const publishCommand = `tar -czf my-package-0.1.0.tar.gz -C my-package .\ncurl -X POST ${origin}/api/v1/packages \\\n  -H "Authorization: Bearer <YOUR_API_TOKEN>" \\\n  -F "archive=@my-package-0.1.0.tar.gz"`;
+  const publishCommand = `$env:FORGE_TOKEN = "<YOUR_API_TOKEN>"\ncd my-package\nforge publish`;
+  const deleteCommand = `forge delete my-package@0.1.0   # delete one version\nforge delete my-package          # delete the whole package`;
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -168,8 +169,8 @@ export default function DashboardClient({
           <div>
             <h2 className="text-lg font-bold tracking-tight text-white">API tokens</h2>
             <p className="mt-1 text-sm text-zinc-500">
-              Use a token in the <code className="text-zinc-400">Authorization: Bearer</code> header to publish and
-              yank releases from scripts or CI.
+              Use a token with <code className="text-zinc-400">forge publish</code>, <code className="text-zinc-400">forge delete</code>,
+              or the <code className="text-zinc-400">Authorization: Bearer</code> header to manage releases from scripts or CI.
             </p>
           </div>
 
@@ -272,14 +273,15 @@ export default function DashboardClient({
               <p className="mt-0.5">Generate an API token to authenticate the upload.</p>
             </li>
             <li>
-              <span className="font-medium text-zinc-200">2. Pack your package</span>
+              <span className="font-medium text-zinc-200">2. Set the version</span>
               <p className="mt-0.5">
-                The archive must contain <code className="text-zinc-300">Forge.toml</code> at its root (or inside a
-                single top-level folder). Include a <code className="text-zinc-300">README.md</code> to document it.
+                Put <code className="text-zinc-300">Forge.toml</code> and your <code className="text-zinc-300">README.md</code>{' '}
+                in the project root. Bump <code className="text-zinc-300">package.version</code> for each release.
+                Published versions are immutable.
               </p>
             </li>
             <li>
-              <span className="font-medium text-zinc-200">3. Upload the archive</span>
+              <span className="font-medium text-zinc-200">3. Publish with Forge</span>
               <div className="relative mt-2">
                 <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-3 font-mono text-xs leading-relaxed text-zinc-300">
                   {publishCommand}
@@ -293,8 +295,30 @@ export default function DashboardClient({
                 </div>
               </div>
               <p className="mt-2 text-xs text-zinc-500">
-                Replace <code className="text-zinc-400">my-package</code> and the archive name with your package
-                details. Published versions are immutable.
+                <code className="text-zinc-400">forge publish</code> packs your project (without{' '}
+                <code className="text-zinc-400">.git</code>, <code className="text-zinc-400">target</code>, and{' '}
+                <code className="text-zinc-400">.forge</code>) and uploads it to{' '}
+                <code className="text-zinc-400">POST {origin || 'https://forge-registry.vercel.app'}/api/v1/packages</code>.
+                The same endpoint also accepts a tar.gz upload with{' '}
+                <code className="text-zinc-400">curl -F archive=@...</code>.
+              </p>
+            </li>
+            <li>
+              <span className="font-medium text-zinc-200">4. Delete a release</span>
+              <div className="relative mt-2">
+                <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-3 font-mono text-xs leading-relaxed text-zinc-300">
+                  {deleteCommand}
+                </pre>
+                <div className="mt-2 flex justify-end">
+                  <CopyButton
+                    label="Copy command"
+                    copied={copied === 'delete-command'}
+                    onCopy={() => copyText(deleteCommand, 'delete-command')}
+                  />
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-zinc-500">
+                Only package owners can delete. You can also yank one version from the package page.
               </p>
             </li>
           </ol>

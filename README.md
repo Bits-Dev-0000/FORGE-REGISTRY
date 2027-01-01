@@ -111,7 +111,7 @@ serde = "^1.0"                # optional: valid package name -> non-empty requir
 
 Publishing rules:
 
-- The first publisher of a package name becomes its owner. Only owners may publish new versions or yank versions of that package.
+- The first publisher of a package name becomes its owner. Only owners may publish new versions, yank versions, or delete versions/packages.
 - Versions are immutable. Re-publishing an existing version returns `409`.
 - Package metadata (description, repository, license, homepage) is updated from each successful publish.
 - Yanking marks a version as yanked; it stays downloadable, but it is skipped when choosing `latestVersion` if a non-yanked version exists.
@@ -120,7 +120,15 @@ Publishing rules:
 
 1. Sign in at `/login` and open `/dashboard`.
 2. Create an API token and copy it immediately — the plaintext token is shown once.
-3. Pack and upload:
+3. Set `FORGE_TOKEN` and publish from the package directory:
+
+```bash
+$env:FORGE_TOKEN = "frg_your_api_token_here"   # PowerShell
+export FORGE_TOKEN=frg_your_api_token_here     # bash
+forge publish
+```
+
+`forge publish` packs the project without `.git`, `target`, and `.forge`, then uploads it. Bump `package.version` in `forge.toml` for each new release. You can also upload an archive directly with `curl`:
 
 ```bash
 tar -czf hello-ember-0.1.0.tar.gz -C hello-ember .
@@ -128,6 +136,15 @@ curl -X POST https://registry.example.com/api/v1/packages \
   -H "Authorization: Bearer frg_your_api_token_here" \
   -F "archive=@hello-ember-0.1.0.tar.gz"
 ```
+
+### Delete a version or package
+
+```bash
+forge delete hello-ember@0.1.0   # delete one version
+forge delete hello-ember         # delete the whole package
+```
+
+Only package owners can delete.
 
 ### Download and verify
 
@@ -139,9 +156,11 @@ curl -s https://registry.example.com/api/v1/packages/hello-ember/0.1.0
 sha256sum hello-ember-0.1.0.tar.gz
 ```
 
-### Forge CLI note
+### Forge CLI
 
-The current `forge` CLI has no HTTP publish command and no client for this API. `forge registry sync <url>` syncs a git-hosted directory registry (`index/*.toml`, `packages/*.emb`), which is separate from this HTTP registry.
+`forge publish` uploads the current project to this registry. `forge delete <name>` or `forge delete <name>@<version>` removes a package or one version that you own. Both read the token from `FORGE_TOKEN`.
+
+`forge add <name>`, `forge install`, and `forge update` use the same API. `forge install` unpacks each package into `.forge/deps/<name>/`, and `forge build`, `run`, `check`, `test`, and `doc` pass that folder to `emberc` so code can use `import <name>::<module>`. `forge registry sync <url>` is separate: it syncs a git-hosted directory registry (`index/*.toml`, `packages/*.emb`).
 
 ## API reference
 
@@ -159,6 +178,8 @@ All endpoints are under `/api/v1`. Request and response bodies are JSON unless n
 | `GET` | `/packages/:name/:version` | — | One version: `{ package, version }` including `readme`. |
 | `GET` | `/packages/:name/:version/download` | — | Download the archive (increments the download counter). Headers: `Content-Type: application/gzip`, `Content-Disposition`, `X-Checksum-Sha256`. Yanked versions are still downloadable. |
 | `POST` | `/packages/:name/:version/yank` | Session / token | Owner-only. Marks the version yanked (idempotent). Returns `{ package, version }`. |
+| `DELETE` | `/packages/:name/:version` | Session / token | Owner-only. Deletes one version. Returns `{ ok, package, version }`; `403` not an owner, `404` not found. |
+| `DELETE` | `/packages/:name` | Session / token | Owner-only. Deletes the package and all its versions. Returns `{ ok, package }`; `403` not an owner, `404` not found. |
 | `GET` | `/users/:username` | — | Public profile and owned packages: `{ user: { username, displayName, createdAt }, packages }`. |
 | `GET` | `/users/:username/packages` | — | Packages owned by the user: `{ packages }`. |
 
@@ -190,7 +211,7 @@ Use Neon's built-in backup/restore or `pg_dump` on the `DATABASE_URL` for backup
 - API tokens are stored only as SHA-256 hashes and returned once; revoke them from the dashboard.
 - Published archives are validated as streams and stored in the database; they are never extracted to disk.
 - Sessions are HTTP-only cookies managed by Better Auth.
-- No email verification, password reset, package deletion, owner transfer, or multi-maintainer UI yet. The schema supports multiple owners, but the API currently assigns ownership to the first publisher only.
+- No email verification, password reset, owner transfer, or multi-maintainer UI yet. Package deletion is available through `forge delete` and the `DELETE` API endpoints. The schema supports multiple owners, but the API currently assigns ownership to the first publisher only.
 - Keep `.env` private; `.gitignore` excludes it.
 
 ## License
